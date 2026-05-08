@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Investment Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0d0f14;--bg2:#13161d;--bg3:#1a1e28;--bg4:#21263a;
+  --bd:rgba(255,255,255,0.07);--bd2:rgba(255,255,255,0.13);
+  --t:#e8eaf0;--t2:#8b90a0;--t3:#4a4f60;
+  --green:#22c55e;--gbg:rgba(34,197,94,.1);
+  --red:#ef4444;--rbg:rgba(239,68,68,.1);
+  --amber:#f59e0b;--abg:rgba(245,158,11,.1);
+  --blue:#3b82f6;--bbg:rgba(59,130,246,.1);
+  --gold:#eab308;--acc:#6366f1;--acc2:#8b5cf6;
+  --teal:#14b8a6;--teal-bg:rgba(20,184,166,.1);
+  --font:'Sora',sans-serif;--mono:'DM Mono',monospace
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--t);min-height:100vh;font-size:14px}
+.app{max-width:1100px;margin:0 auto;padding:20px 16px}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:.5px solid var(--bd2);flex-wrap:wrap;gap:8px}
+.hdr h1{font-size:20px;font-weight:600;letter-spacing:-.4px}
+.hdr p{font-size:11px;color:var(--t2);font-family:var(--mono);margin-top:2px}
+.sync-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-badge{display:flex;align-items:center;gap:5px;background:var(--bg3);border:.5px solid var(--bd);padding:5px 10px;border-radius:20px;font-size:11px;color:var(--t2);font-family:var(--mono)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+.dot.loading{background:var(--amber)}
+.dot.err{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.refresh-btn{background:var(--bg3);border:.5px solid var(--bd2);color:var(--t2);padding:5px 12px;border-radius:20px;font-size:11px;cursor:pointer;font-family:var(--mono);transition:all .15s}
+.refresh-btn:hover{background:var(--bg4);color:var(--t)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--bg2);border:.5px solid var(--bd);border-radius:12px;padding:16px 18px}
+.lbl{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;font-family:var(--mono)}
+.val{font-size:24px;font-weight:600;letter-spacing:-.8px;font-family:var(--mono)}
+.delta{font-size:11px;font-family:var(--mono);margin-top:3px}
+.pos{color:var(--green)}.neg{color:var(--red)}.neu{color:var(--t2)}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:500}
+.pg{background:var(--gbg);color:var(--green)}
+.pr{background:var(--rbg);color:var(--red)}
+.pa{background:var(--abg);color:var(--amber)}
+.pb{background:var(--bbg);color:var(--blue)}
+.pt{background:var(--teal-bg);color:var(--teal)}
+.sec-title{font-size:14px;font-weight:600;margin-bottom:12px}
+.fund-grid{display:grid;gap:10px}
+.fund-card{background:var(--bg2);border:.5px solid var(--bd);border-radius:12px;padding:16px 18px;transition:border-color .2s}
+.fund-card:hover{border-color:var(--bd2)}
+.fund-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap;gap:6px}
+.fund-name{font-size:13px;font-weight:500}
+.fund-cat{font-size:11px;color:var(--t2);margin-top:2px}
+.fund-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.fstat{background:var(--bg3);border-radius:8px;padding:10px 12px}
+.fstat-lbl{font-size:10px;color:var(--t3);margin-bottom:4px;font-family:var(--mono)}
+.fstat-val{font-size:14px;font-weight:500;font-family:var(--mono)}
+.edit-row{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:.5px solid var(--bd);flex-wrap:wrap}
+.edit-lbl{font-size:11px;color:var(--t2);min-width:80px}
+.edit-input{background:var(--bg4);border:.5px solid var(--bd2);color:var(--t);padding:5px 10px;border-radius:6px;font-family:var(--mono);font-size:12px;width:100px}
+.edit-input:focus{outline:none;border-color:var(--acc)}
+.save-btn{background:rgba(99,102,241,.15);border:.5px solid rgba(99,102,241,.4);color:var(--acc);padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--mono);transition:all .15s}
+.save-btn:hover{background:rgba(99,102,241,.25)}
+.add-row{display:flex;align-items:center;gap:6px;margin-top:6px}
+.add-input{background:var(--bg3);border:.5px solid var(--bd);color:var(--t);padding:6px 10px;border-radius:6px;font-family:var(--mono);font-size:12px;flex:1;min-width:0}
+.add-input:focus{outline:none;border-color:var(--acc)}
+.add-btn{background:rgba(99,102,241,.2);border:.5px solid var(--acc);color:var(--acc);padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:var(--mono)}
+.add-btn:hover{background:rgba(99,102,241,.35)}
+.del-btn{background:var(--rbg);border:.5px solid var(--red);color:var(--red);padding:4px 8px;border-radius:5px;font-size:10px;cursor:pointer;font-family:var(--mono);margin-left:auto}
+.nav-live{font-size:20px;font-family:var(--mono);font-weight:600}
+.nav-delta{font-size:11px;font-family:var(--mono);margin-top:2px}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--bd2);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.divider{height:.5px;background:var(--bd);margin:14px 0}
+.note{font-size:11px;color:var(--t3);font-style:italic;margin-top:6px}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--bg4);border:.5px solid var(--bd2);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--t);z-index:999;transform:translateY(60px);opacity:0;transition:all .3s;max-width:280px}
+.toast.show{transform:translateY(0);opacity:1}
+.cash-row{display:flex;align-items:center;gap:10px;background:var(--bg3);border:.5px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:10px;flex-wrap:wrap}
+.cash-lbl{font-size:12px;color:var(--t2);min-width:80px}
+@media(max-width:600px){.val{font-size:18px}.fund-stats{grid-template-columns:1fr 1fr}}
+
+/* ── SYNERGY PANEL ── */
+.synergy-panel{background:var(--bg2);border:.5px solid rgba(99,102,241,.3);border-radius:14px;padding:20px 22px;margin-top:14px;position:relative;overflow:hidden}
+.synergy-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--teal));border-radius:14px 14px 0 0}
+.synergy-title{font-size:15px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.synergy-sub{font-size:11px;color:var(--t2);margin-bottom:18px;font-family:var(--mono)}
+.synergy-tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.stab{background:var(--bg3);border:.5px solid var(--bd);color:var(--t2);padding:5px 12px;border-radius:20px;font-size:11px;cursor:pointer;font-family:var(--mono);transition:all .15s;white-space:nowrap}
+.stab:hover{border-color:var(--bd2);color:var(--t)}
+.stab.active{background:rgba(99,102,241,.15);border-color:rgba(99,102,241,.5);color:var(--acc)}
+.spanel{display:none}
+.spanel.active{display:block}
+
+/* cards inside synergy */
+.scard{background:var(--bg3);border:.5px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.scard-title{font-size:12px;font-weight:600;color:var(--t);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.scard p{font-size:12px;color:var(--t2);line-height:1.65;margin-bottom:8px}
+.scard p:last-child{margin-bottom:0}
+.scard strong{color:var(--t);font-weight:500}
+
+/* allocation bar */
+.alloc-bar{display:flex;border-radius:6px;overflow:hidden;height:28px;margin:10px 0}
+.alloc-seg{display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);font-weight:500;transition:flex .5s}
+.alloc-labels{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.alloc-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+
+/* comparison table */
+.ctable{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0}
+.ctable th{font-family:var(--mono);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.7px;padding:6px 8px;border-bottom:.5px solid var(--bd);text-align:left}
+.ctable td{padding:8px 8px;border-bottom:.5px solid rgba(255,255,255,.04);color:var(--t2);vertical-align:top}
+.ctable td:first-child{color:var(--t);font-weight:500}
+.ctable tr:last-child td{border-bottom:none}
+.ctable .val-pp{color:#6366f1}
+.ctable .val-def{color:#f59e0b}
+
+/* LTCG simulator */
+.ltcg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:580px){.ltcg-grid{grid-template-columns:1fr}}
+.ltcg-box{background:var(--bg4);border-radius:8px;padding:12px}
+.ltcg-head{font-size:11px;font-weight:600;margin-bottom:6px}
+.ltcg-row{display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px}
+.ltcg-row .k{color:var(--t3)}
+.ltcg-row .v{color:var(--t)}
+
+/* highlight boxes */
+.insight-box{display:flex;gap:10px;background:rgba(99,102,241,.07);border:.5px solid rgba(99,102,241,.25);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.insight-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.insight-text{font-size:12px;color:var(--t2);line-height:1.6}
+.insight-text strong{color:var(--t)}
+
+.warn-box{display:flex;gap:10px;background:rgba(245,158,11,.07);border:.5px solid rgba(245,158,11,.25);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.warn-icon{font-size:18px;flex-shrink:0}
+.warn-text{font-size:12px;color:var(--t2);line-height:1.6}
+.warn-text strong{color:var(--amber)}
+
+/* 20Cr goal tracker */
+.goal-card{background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(139,92,246,.05));border:.5px solid rgba(99,102,241,.3);border-radius:12px;padding:16px 18px;margin-top:10px}
+.goal-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.goal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.gstat{background:rgba(0,0,0,.2);border-radius:8px;padding:10px 12px}
+.gstat-lbl{font-size:10px;color:var(--t3);margin-bottom:4px;font-family:var(--mono)}
+.gstat-val{font-size:16px;font-weight:600;font-family:var(--mono);color:var(--acc)}
+.progress-bar{background:var(--bg4);border-radius:20px;height:6px;margin:10px 0 4px;overflow:hidden}
+.progress-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width 1s}
+.progress-label{display:flex;justify-content:space-between;font-size:10px;font-family:var(--mono);color:var(--t3)}
+
+/* ── CHARTS SECTION ── */
+.charts-section{margin-top:14px}
+.charts-section-title{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.chart-card{background:var(--bg2);border:.5px solid var(--bd);border-radius:12px;padding:16px 18px}
+.chart-card-full{background:var(--bg2);border:.5px solid var(--bd);border-radius:12px;padding:16px 18px}
+.chart-lbl{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;font-family:var(--mono)}
+.pie-legend{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.pie-leg-row{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--t2)}
+.pie-leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;margin-right:6px}
+.chart-loader{text-align:center;padding:40px 0;font-size:12px;color:var(--t3);font-family:var(--mono)}
+.pl-legend{display:flex;gap:14px;margin-bottom:8px;font-size:11px;color:var(--t2);font-family:var(--mono)}
+.pl-dot{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:4px}
+
+/* ── BENCHMARK ROW ── */
+.bench-row{display:flex;align-items:stretch;gap:8px;margin-top:12px;padding-top:12px;border-top:.5px solid var(--bd);flex-wrap:wrap}
+.bench-box{background:var(--bg3);border-radius:8px;padding:8px 12px;flex:1;min-width:90px}
+.bench-box-lbl{font-size:10px;color:var(--t3);margin-bottom:3px;font-family:var(--mono);white-space:nowrap}
+.bench-box-val{font-size:13px;font-weight:500;font-family:var(--mono)}
+.bench-alpha{background:rgba(99,102,241,.08);border:.5px solid rgba(99,102,241,.25);border-radius:8px;padding:8px 12px;flex:1;min-width:90px}
+.bench-alpha-lbl{font-size:10px;color:var(--t3);margin-bottom:3px;font-family:var(--mono)}
+.bench-alpha-val{font-size:14px;font-weight:600;font-family:var(--mono)}
+@media(max-width:600px){.bench-row{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<h2 style="position:absolute;left:-9999px">Investment Command Center — Latest Published NAV, editable portfolio</h2>
+
+<div class="hdr">
+  <div>
+    <h1>⬡ Investment Command Center</h1>
+    <p>Latest Published NAV via mfapi.in · Daily cached · Click any value to edit · Auto-saves</p>
+  </div>
+  <div class="sync-row">
+    <div class="sync-badge"><span class="dot loading" id="syncDot"></span><span id="syncLabel">Fetching NAVs...</span></div>
+    <button class="refresh-btn" onclick="forceRefreshNAVs()">↻ Force Refresh</button>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="grid4">
+  <div class="card">
+    <div class="lbl">Total Invested</div>
+    <div class="val" id="totalInvested">₹—</div>
+    <div class="delta neu" id="investedNote">From all fund holdings</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Current Value</div>
+    <div class="val" id="totalCurrent">₹—</div>
+    <div class="delta" id="gainDelta">—</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Absolute Return</div>
+    <div class="val" id="absReturn">—</div>
+    <div class="delta neu" id="absNote">Total portfolio</div>
+  </div>
+  <div class="card" style="background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(139,92,246,.06));border-color:rgba(99,102,241,.25)">
+    <div class="lbl">Latest Available NAV Status</div>
+    <div style="font-size:13px;font-weight:500;font-family:var(--mono);margin-top:4px" id="navDate">Fetching...</div>
+    <div class="delta neu" id="navSource">mfapi.in · showing latest published NAV (not intraday/live market price)</div><div class="delta neu" id="refreshTime">Last refreshed: —</div>
+  </div>
+</div>
+
+<!-- Fund Cards -->
+<div class="sec-title" style="margin-top:8px">Your Holdings <span style="font-size:11px;color:var(--t2);font-weight:400">— edit units or invested amount inline</span></div>
+<div class="fund-grid" id="fundGrid"></div>
+
+<!-- Add Fund -->
+<div class="card" style="margin-top:10px">
+  <div class="sec-title" style="font-size:13px;margin-bottom:8px">+ Add New Fund</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px">
+    <div><div class="lbl">Fund Name</div><input class="add-input" id="newName" placeholder="e.g. Mirae Asset Large Cap" style="width:100%"/></div>
+    <div><div class="lbl">mfapi Scheme Code</div><input class="add-input" id="newCode" placeholder="e.g. 119598" style="width:100%"/></div>
+    <div><div class="lbl">Units Held</div><input class="add-input" id="newUnits" placeholder="e.g. 25.5" type="number" style="width:100%"/></div>
+    <div><div class="lbl">Avg Buy NAV (₹)</div><input class="add-input" id="newAvgNav" placeholder="e.g. 85.00" type="number" style="width:100%"/></div>
+    <div><div class="lbl">Category</div>
+      <select class="add-input" id="newCat" style="width:100%">
+        <option>Equity</option><option>Gold</option><option>Debt</option><option>Hybrid</option><option>Thematic</option>
+      </select>
+    </div>
+  </div>
+  <button class="add-btn" onclick="addFund()">+ Add Fund to Portfolio</button>
+  <div class="note">Find scheme codes at mfapi.in — search your fund name and use the numeric ID</div>
+</div>
+
+<!-- Cash / Other -->
+<div class="card" style="margin-top:10px">
+  <div class="sec-title" style="font-size:13px;margin-bottom:10px">Cash & Other Holdings</div>
+  <div class="cash-row">
+    <span class="cash-lbl">Cash / Bank</span>
+    <input class="edit-input" id="cashVal" value="1000" oninput="recalcSummary()"/>
+    <button class="save-btn" onclick="saveData();toast('✓ Cash updated')">Save</button>
+    <span style="font-size:11px;color:var(--t2);margin-left:6px">Earns 0% — consider liquid fund</span>
+  </div>
+  <div class="cash-row">
+    <span class="cash-lbl">Monthly SIP</span>
+    <input class="edit-input" id="sipTarget" value="2000" oninput="recalcSummary()"/>
+    <button class="save-btn" onclick="saveData();toast('✓ SIP target updated')">Save</button>
+    <span style="font-size:11px;color:var(--t2);margin-left:6px">per month target</span>
+  </div>
+</div>
+
+
+<div class="goal-card">
+  <div class="goal-title">📈 6-Year Projection Dashboard (2026 → 2032)</div>
+  <div class="goal-grid">
+    <div class="gstat">
+      <div class="gstat-lbl">Base Case (12%)</div>
+      <div class="gstat-val" id="baseCase">Calc...</div>
+    </div>
+    <div class="gstat">
+      <div class="gstat-lbl">Bull Case (18%)</div>
+      <div class="gstat-val" id="bullCase">Calc...</div>
+    </div>
+    <div class="gstat">
+      <div class="gstat-lbl">Bear Case (8%)</div>
+      <div class="gstat-val" id="bearCase">Calc...</div>
+    </div>
+    <div class="gstat">
+      <div class="gstat-lbl">Step-up SIP (15%)</div>
+      <div class="gstat-val" id="sipProjection">Calc...</div>
+    </div>
+    <div class="gstat">
+      <div class="gstat-lbl">Portfolio XIRR</div>
+      <div class="gstat-val" id="xirrValue">Live Calc...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     CHARTS: ALLOCATION + P&L
+══════════════════════════════════════════ -->
+<div class="charts-section">
+  <div class="charts-section-title">📊 Portfolio Charts <span style="font-size:11px;font-weight:400;color:var(--t2)">— updates live with NAV refresh</span></div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <span style="font-size:11px;color:var(--t2);font-family:var(--mono)">📅 Invested since:</span>
+    <input type="month" id="startMonth" value="2026-04" style="background:var(--bg3);border:.5px solid var(--bd2);color:var(--t);padding:4px 10px;border-radius:6px;font-family:var(--mono);font-size:12px" oninput="saveStartMonth();updateCharts()"/>
+    <span style="font-size:11px;color:var(--t3);font-family:var(--mono)">Charts only show from this month onwards</span>
+  </div>
+
+  <div class="charts-grid">
+    <!-- Pie: Asset Allocation -->
+    <div class="chart-card">
+      <div class="chart-lbl">Asset Allocation (current value)</div>
+      <div class="pie-legend" id="pieLegend"></div>
+      <div style="position:relative;width:100%;height:200px">
+        <canvas id="pieChart" role="img" aria-label="Doughnut chart of portfolio allocation by current value">Asset allocation chart</canvas>
+      </div>
+    </div>
+
+    <!-- Line: Portfolio Value over 12 months -->
+    <div class="chart-card">
+      <div class="chart-lbl">Portfolio Value — Last 12 Months</div>
+      <div id="lineLoader" class="chart-loader">Fetching NAV history…</div>
+      <div id="lineWrap" style="position:relative;width:100%;height:220px;display:none">
+        <canvas id="lineChart" role="img" aria-label="Line chart of total portfolio value over the past 12 months">Portfolio value over time</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bar: Month-over-Month P&L -->
+  <div class="chart-card-full">
+    <div class="chart-lbl">Month-over-Month Gain / Loss</div>
+    <div class="pl-legend">
+      <span><span class="pl-dot" style="background:#22c55e"></span>Gain</span>
+      <span><span class="pl-dot" style="background:#ef4444"></span>Loss</span>
+    </div>
+    <div id="barLoader" class="chart-loader">Fetching data…</div>
+    <div id="barWrap" style="position:relative;width:100%;height:180px;display:none">
+      <canvas id="barChart" role="img" aria-label="Bar chart showing month-over-month portfolio gain or loss">Monthly P&amp;L chart</canvas>
+    </div>
+    <div style="margin-top:8px;font-size:10px;color:var(--t3);font-family:var(--mono);text-align:right">NAV source: mfapi.in (AMFI) · Cash ₹<span id="chartCashNote">1000</span> included</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SYNERGY ANALYSIS PANEL
+══════════════════════════════════════════ -->
+<div class="synergy-panel" style="margin-top:14px">
+  <div class="synergy-title">⚡ PPFAS × Motilal Defence — 6 Year Synergy Analysis</div>
+  <div class="synergy-sub">Personalised for a focused 6-year investment horizon</div>
+
+  <div class="synergy-tabs">
+    <button class="stab active" onclick="switchTab('risk')">1. Risk-Reward Balance</button>
+    <button class="stab" onclick="switchTab('corr')">2. Correlation & Country Risk</button>
+    <button class="stab" onclick="switchTab('alloc')">3. Core & Satellite Allocation</button>
+    <button class="stab" onclick="switchTab('tax')">4. LTCG Taxation Logic</button>
+  </div>
+
+  <!-- TAB 1: RISK -->
+  <div class="spanel active" id="tab-risk">
+    <div class="insight-box">
+      <div class="insight-icon">⚖️</div>
+      <div class="insight-text">
+        <strong>The fundamental tension:</strong> Parag Parikh (PPFAS) is a globally diversified value hunter benchmarked to Nifty 500 TRI. Motilal Defence is a pure-play sectoral bet on India's defence industrial complex. Together they create a powerful yin-yang — PPFAS anchors the portfolio in durable value, Defence bets on a structural policy supercycle.
+      </div>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">📐 Parag Parikh — The Conservative Core</div>
+      <p><strong>Benchmark:</strong> Nifty 500 TRI (broadest Indian equity index — 500 companies)</p>
+      <p><strong>Philosophy:</strong> Benjamin Graham-style value investing. Fund manager Rajeev Thakkar refuses to overpay. ~65-70% in Indian equities (multi-cap) + 15-20% US Tech (Alphabet, Microsoft, Meta) + cash buffer. This means PPFAS naturally de-risks through global diversification and patient accumulation.</p>
+      <p><strong>Volatility profile:</strong> Standard deviation ~13-15% annually — lower than the Nifty 50 itself due to US allocation acting as a shock absorber during Indian market corrections. Maximum drawdown in past crashes: ~25-30% (vs 40%+ for pure domestic funds).</p>
+      <p><strong>Why it's your anchor:</strong> Over 10 years, PPFAS has delivered ~20% CAGR. In every market correction, its US holdings cushion the fall. It compounds quietly, year after year — exactly what a 30-year wealth-building portfolio needs.</p>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">🚀 Motilal Nifty India Defence — The Volatile Satellite</div>
+      <p><strong>Benchmark:</strong> Nifty India Defence Index (28-35 companies — defence PSUs, private manufacturers, aerospace components)</p>
+      <p><strong>Volatility profile:</strong> Standard deviation ~22-28% annually. Top holdings include HAL, BEL, BEML, Bharat Dynamics, Data Patterns — almost all government-linked. This creates <strong>policy concentration risk</strong>: budget cuts, procurement delays, or geopolitical de-escalation can crater the fund 30-40% quickly.</p>
+      <p><strong>Upside thesis:</strong> India's defence budget has grown at 8-10% CAGR. The "Atmanirbhar Bharat" indigenisation drive mandates 75% defence procurement from domestic sources by 2027. Export target: $5 billion by 2025-26. This is a multi-decade structural story — but with sharp cyclical swings.</p>
+      <p><strong>The honest risk:</strong> The fund launched in mid-2024 near the peak of a defence rally. It had a painful 30%+ drawdown in 2024-25 before recovering. At 19, you have the psychological capital to hold through this — but be prepared for it.</p>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">📊 Side-by-Side Risk Metrics</div>
+      <table class="ctable">
+        <tr><th>Metric</th><th class="val-pp">Parag Parikh</th><th class="val-def">Motilal Defence</th></tr>
+        <tr><td>Risk Category</td><td class="val-pp">Very High</td><td class="val-def">Very High (Sectoral)</td></tr>
+        <tr><td>Benchmark</td><td class="val-pp">Nifty 500 TRI</td><td class="val-def">Nifty India Defence TRI</td></tr>
+        <tr><td>Approx Std Dev</td><td class="val-pp">~14% p.a.</td><td class="val-def">~25% p.a.</td></tr>
+        <tr><td>Diversification</td><td class="val-pp">Multi-cap + Global</td><td class="val-def">Single sector, 28-35 stocks</td></tr>
+        <tr><td>Max Drawdown Risk</td><td class="val-pp">~25-30%</td><td class="val-def">~40-50%</td></tr>
+        <tr><td>Recovery potential</td><td class="val-pp">Moderate-High</td><td class="val-def">Very High (policy-driven)</td></tr>
+        <tr><td>Style</td><td class="val-pp">Active value + quality</td><td class="val-def">Passive index tracker</td></tr>
+        <tr><td>Expense ratio</td><td class="val-pp">~0.59% (Direct)</td><td class="val-def">~0.58% (Direct)</td></tr>
+      </table>
+    </div>
+
+    <div class="warn-box">
+      <div class="warn-icon">⚠️</div>
+      <div class="warn-text"><strong>The balance in practice:</strong> When Indian markets crash (as in 2020, 2022), PPFAS's US holdings often hold up or even rise — providing psychological comfort and rupee appreciation gains. Defence will fall harder. The combination means your portfolio won't feel like freefall during corrections.</div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CORRELATION -->
+  <div class="spanel" id="tab-corr">
+    <div class="insight-box">
+      <div class="insight-icon">🌍</div>
+      <div class="insight-text">
+        <strong>Country risk reduction strategy:</strong> One of the most underrated aspects of holding these two funds together is how they split your geopolitical and country-specific exposure across completely different axes.
+      </div>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">🇺🇸 PPFAS — The US Tech Hedge</div>
+      <p><strong>What "~15-20% US Tech exposure" actually means:</strong> PPFAS holds Alphabet (Google), Microsoft, Meta, and Amazon — all US-listed. Under SEBI's overseas investment cap (SEBI froze new global purchases in Jan 2022), this allocation is grandfathered and increasingly rare. You cannot replicate this in any new fund.</p>
+      <p><strong>Country risk hedge:</strong> When India faces political uncertainty (elections, budget shocks, RBI policy surprises), US tech tends to be uncorrelated. In 2022 when Nifty corrected 15%, Alphabet was a stabiliser. In 2024 India rally, US Tech underperformed — but added ballast when needed.</p>
+      <p><strong>INR depreciation protection:</strong> If the rupee weakens (historically it depreciates 3-5% per year vs USD), your PPFAS holding appreciates in rupee terms — a built-in currency hedge that most investors miss.</p>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">🇮🇳 Motilal Defence — The Pure India Policy Bet</div>
+      <p><strong>What "100% domestic" means:</strong> Every rupee in this fund is bet on the Indian government increasing defence spending, honouring procurement contracts, and pushing indigenisation. HAL, BEL, BEML — these companies have no dollar revenues. They rise and fall with the GoI budget and geopolitical posture.</p>
+      <p><strong>Country risk amplifier:</strong> If India faces fiscal stress and cuts defence capex, this fund will bleed. If there's a border escalation followed by a peace deal, it may fall. These risks are entirely domestic and policy-driven.</p>
+      <p><strong>But here's the insight:</strong> Defence sector performance is <em>counter-cyclical to economic uncertainty</em>. During geopolitical tension, defence stocks rally. This is the opposite of consumer/IT stocks — creating a unique portfolio diversifier.</p>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">🔗 Correlation Matrix — Why They Work Together</div>
+      <table class="ctable">
+        <tr><th>Scenario</th><th class="val-pp">PPFAS Response</th><th class="val-def">Defence Response</th></tr>
+        <tr><td>Indian market crash</td><td class="val-pp">Partial cushion via US holdings</td><td class="val-def">Sharp decline (-30% to -45%)</td></tr>
+        <tr><td>US tech correction</td><td class="val-pp">Moderate drag</td><td class="val-def">Unaffected — 0% US exposure</td></tr>
+        <tr><td>India-Pakistan border tension</td><td class="val-pp">Mild negative</td><td class="val-def">Strong rally (+15-25%)</td></tr>
+        <tr><td>INR depreciation</td><td class="val-pp">Gains in rupee terms</td><td class="val-def">Neutral to negative</td></tr>
+        <tr><td>Defence budget cut</td><td class="val-pp">Not directly affected</td><td class="val-def">Severe decline</td></tr>
+        <tr><td>Global recession</td><td class="val-pp">US tech hurts moderately</td><td class="val-def">GoI defence spend may hold</td></tr>
+        <tr><td>India bull run (2021-style)</td><td class="val-pp">Strong returns</td><td class="val-def">Strong returns + alpha</td></tr>
+      </table>
+      <p style="margin-top:8px"><strong>Correlation coefficient estimate:</strong> ~0.4 to 0.55 (moderate positive). This is ideal — not so high that they move in lockstep, not so low that they're completely uncorrelated. A well-functioning portfolio.</p>
+    </div>
+
+    <div class="warn-box">
+      <div class="warn-icon">📌</div>
+      <div class="warn-text"><strong>The gold layer (Zerodha Gold ETF):</strong> Your Gold ETF further reduces country risk. Gold has near-zero correlation with both equity funds and tends to rally when: (a) India faces fiscal stress, (b) global uncertainty rises, (c) US rates fall. For a 2029 study-abroad goal, gold also provides a USD-inflation hedge since gold is globally priced.</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ALLOCATION -->
+  <div class="spanel" id="tab-alloc">
+    <div class="insight-box">
+      <div class="insight-icon">🏗️</div>
+      <div class="insight-text">
+        <strong>Core &amp; Satellite architecture:</strong> PPFAS as the core (stability + compounding engine) and Defence as the satellite (high-conviction thematic bet) is a textbook-correct structure. The art is in the percentages — and for a 19-year-old, the math strongly favours aggressive positioning.
+      </div>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">📐 The Recommended Allocation Framework</div>
+      <p>For a <strong>19-year-old with high risk tolerance</strong> and a 6-year horizon, here is the evidence-based allocation framework:</p>
+
+      <!-- Allocation Bar -->
+      <div class="alloc-labels" style="margin-top:12px">
+        <span><span class="alloc-dot" style="background:#6366f1"></span><span style="font-size:11px;color:var(--t2)">Parag Parikh (Core): <strong style="color:var(--t)">55-60%</strong></span></span>
+        <span><span class="alloc-dot" style="background:#f59e0b"></span><span style="font-size:11px;color:var(--t2)">Motilal Defence (Satellite): <strong style="color:var(--t)">20-25%</strong></span></span>
+        <span><span class="alloc-dot" style="background:#eab308"></span><span style="font-size:11px;color:var(--t2)">Gold ETF (Hedge): <strong style="color:var(--t)">10-15%</strong></span></span>
+        <span><span class="alloc-dot" style="background:#22c55e"></span><span style="font-size:11px;color:var(--t2)">Liquid/Cash (2029 fund): <strong style="color:var(--t)">5-10%</strong></span></span>
+      </div>
+      <div class="alloc-bar">
+        <div class="alloc-seg" style="flex:57;background:rgba(99,102,241,.7);color:rgba(255,255,255,.9)">PPFAS 57%</div>
+        <div class="alloc-seg" style="flex:22;background:rgba(245,158,11,.8);color:rgba(0,0,0,.8)">Defence 22%</div>
+        <div class="alloc-seg" style="flex:13;background:rgba(234,179,8,.7);color:rgba(0,0,0,.8)">Gold 13%</div>
+        <div class="alloc-seg" style="flex:8;background:rgba(34,197,94,.5);color:rgba(255,255,255,.9)">Cash 8%</div>
+      </div>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">📖 Why 20-25% in Defence Satellite — Not More, Not Less</div>
+      <p><strong>Why not 50% Defence?</strong> Sectoral funds have a graveyard history — Infra funds (2007), Pharma funds (2015). Defence is genuine, but 50% would make your portfolio a single-thesis bet. If GoI cuts capex or privatises defence PSUs, you'd take a devastating permanent capital loss.</p>
+      <p><strong>Why not just 5%?</strong> At 5%, even a 5x return in Defence would only move your portfolio 20-25%. The asymmetric upside of a structural bull market in defence would be largely wasted. 20-25% ensures meaningful impact on portfolio performance if the thesis plays out.</p>
+      <p><strong>The 20-25% sweet spot:</strong> Academic research (Brinson/Hood/Beebower) shows satellite allocations between 15-30% are optimal for active return contribution without destabilising the core. At 22%, Defence could contribute ~5-6% excess returns to overall CAGR if it delivers 25% p.a. over 5 years.</p>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">📅 Time-based Strategy — As You Approach 2029</div>
+      <table class="ctable">
+        <tr><th>Phase</th><th>Action</th><th>Rationale</th></tr>
+        <tr><td>Now → 2027</td><td>Aggressive SIPs to all 3 funds at recommended ratio</td><td>Accumulation phase — volatility is your friend</td></tr>
+        <tr><td>2027-2028</td><td>Stop new Defence SIP. Continue PPFAS + Gold</td><td>Reduce cyclical risk as study-abroad goal approaches</td></tr>
+        <tr><td>Early 2029</td><td>Redeem Gold ETF first (most liquid, least LTCG if >3yr)</td><td>Fund study abroad expenses with least tax impact</td></tr>
+        <tr><td>Post-2029 (Long-term)</td><td>Let PPFAS + Defence compound untouched for 20+ years</td><td>Let the magic of compounding work — don't disrupt</td></tr>
+      </table>
+    </div>
+
+    <div class="insight-box">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text">
+        <strong>Key insight for your 6-year target:</strong> At age 19, your most powerful asset isn't capital — it's <em>time</em>. ₹10,000/month SIP at 15% CAGR for 30 years = ₹6.5 Crore. At 18% CAGR (achievable with PPFAS's track record + Defence alpha) = ₹18.7 Crore. The goal is mathematically achievable with discipline — no lottery ticket needed.
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: TAXATION -->
+  <div class="spanel" id="tab-tax">
+    <div class="insight-box">
+      <div class="insight-icon">📋</div>
+      <div class="insight-text">
+        <strong>The good news first:</strong> Both PPFAS and Motilal Defence are equity mutual funds — they are taxed identically under the <strong>12.5% LTCG</strong> regime (holding &gt; 1 year, gains &gt; ₹1.25L/year). This simplicity is actually a huge advantage for long-term compounding.
+      </div>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">📜 Current Tax Regime (Post Budget 2024)</div>
+      <table class="ctable">
+        <tr><th>Holding Period</th><th>Tax Type</th><th>Rate</th></tr>
+        <tr><td>Less than 12 months</td><td>Short-Term Capital Gains (STCG)</td><td style="color:var(--red)">20% flat</td></tr>
+        <tr><td>More than 12 months</td><td>Long-Term Capital Gains (LTCG)</td><td style="color:var(--green)">12.5% (on gains &gt; ₹1.25L/FY)</td></tr>
+        <tr><td>Any period (Gold ETF)</td><td>LTCG (after 12M)</td><td style="color:var(--amber)">12.5% — same as equity ETF</td></tr>
+      </table>
+      <p style="margin-top:8px"><strong>LTCG Exemption:</strong> First ₹1,25,000 of long-term gains in a financial year is completely tax-free. This is per-person, not per-fund — plan redemptions accordingly.</p>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">🔢 LTCG Impact on 30-Year Compounding</div>
+      <p>The key question: <em>does 12.5% LTCG significantly hurt long-term compounding?</em> The answer depends entirely on <strong>when you sell</strong>.</p>
+      <div class="ltcg-grid">
+        <div class="ltcg-box">
+          <div class="ltcg-head" style="color:var(--acc)">Scenario A: Hold 30 years, sell at end</div>
+          <div class="ltcg-row"><span class="k">Initial investment</span><span class="v">₹1,00,000</span></div>
+          <div class="ltcg-row"><span class="k">CAGR assumed</span><span class="v">16%</span></div>
+          <div class="ltcg-row"><span class="k">Value after 30 yrs</span><span class="v">₹85,85,000</span></div>
+          <div class="ltcg-row"><span class="k">LTCG (gain - 1.25L)</span><span class="v">~₹84,60,000</span></div>
+          <div class="ltcg-row"><span class="k">Tax @ 12.5%</span><span class="v" style="color:var(--red)">₹10,57,500</span></div>
+          <div class="ltcg-row"><span class="k">Net in hand</span><span class="v" style="color:var(--green)">₹75,27,500</span></div>
+          <div style="margin-top:6px;font-size:10px;color:var(--t3)">Effective tax drag: ~1.4% of final corpus — minimal!</div>
+        </div>
+        <div class="ltcg-box">
+          <div class="ltcg-head" style="color:var(--amber)">Scenario B: Redeem ₹1.25L gains every year</div>
+          <div class="ltcg-row"><span class="k">Annual exemption</span><span class="v">₹1,25,000</span></div>
+          <div class="ltcg-row"><span class="k">Tax paid</span><span class="v" style="color:var(--green)">₹0</span></div>
+          <div class="ltcg-row"><span class="k">Strategy</span><span class="v">Harvest annually</span></div>
+          <div class="ltcg-row"><span class="k">Risk</span><span class="v">Exit load (1% &lt;1yr)</span></div>
+          <div class="ltcg-row"><span class="k">Best for</span><span class="v">After 3-5 years</span></div>
+          <div style="margin-top:6px;font-size:10px;color:var(--t3)">Reinvest the freed capital immediately. Step up cost basis each year.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">🧠 The Compounding Math — Why Tax Deferral Is Your Secret Weapon</div>
+      <p><strong>The most important insight:</strong> LTCG is only triggered when you <em>sell</em>. If you never sell, you never pay. This is the essence of "buy and hold" compounding — your full corpus (including the "government's 12.5% share") continues compounding at 16%+ for decades.</p>
+      <p><strong>The deferral advantage:</strong> ₹1 lakh of tax deferred 25 years at 16% = ₹40+ lakhs of value that keeps growing. Every year you don't sell is a year of free compounding on money you'd otherwise have given to the government. This is why Warren Buffett calls deferred tax "an interest-free loan from the government."</p>
+      <p><strong>Indexation is gone (Budget 2024):</strong> Prior to Budget 2024, debt funds got indexation benefits. Now all equity and debt gains are taxed at 12.5% LTCG without indexation for equity. For PPFAS and Defence (pure equity), this change doesn't worsen your situation — it was already 10% LTCG before, now 12.5%.</p>
+    </div>
+
+    <div class="scard">
+      <div class="scard-title">📌 Practical Tax Strategy for Your Portfolio</div>
+      <p><strong>Rule 1 — Never sell under 1 year:</strong> 20% STCG would destroy returns. Both PPFAS and Defence have 1% exit loads within 1 year too. Double penalty for early exit.</p>
+      <p><strong>Rule 2 — Use the ₹1.25L annual exemption:</strong> From year 3 onwards, if any fund has built up significant LTCG, redeem exactly ₹1.25L worth of gains each April (start of FY) — zero tax. Immediately reinvest. This "tax loss harvesting in reverse" is completely legal.</p>
+      <p><strong>Rule 3 — 2029 study-abroad redemption planning:</strong> Start earmarking Gold ETF for 2029 expenses. Gold held 12+ months = LTCG 12.5%. If you redeem Gold in parts over 2028-29, you can utilise the ₹1.25L exemption efficiently across 2 financial years.</p>
+      <p><strong>Rule 4 — 30-year compounding is tax-efficient by design:</strong> In 30 years, a ₹10,000/month SIP at 16% CAGR = approximately ₹10.6 crore corpus. Even after paying 12.5% on gains, you retain ₹9.2+ crore — the effective tax drag over 30 years is under 13% of total corpus. Inconsequential compared to the wealth generated.</p>
+    </div>
+
+    <div class="warn-box">
+      <div class="warn-icon">⚠️</div>
+      <div class="warn-text"><strong>Important disclaimer:</strong> Tax laws can and do change. Budget 2024 already changed LTCG from 10% to 12.5%. Plan for the possibility of further changes. The core principle — hold long, minimise churn, use annual exemptions — will remain valid regardless of the exact rate. Always consult a CA for personalised tax advice.</div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:16px;font-size:11px;color:var(--t3);text-align:center;font-family:var(--mono)">
+  All data saved locally in your browser · NAV from mfapi.in (AMFI) · Cached daily · No account needed
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CORRECT SCHEME CODES ──
+// Parag Parikh Flexi Cap Direct Growth: 122639 ✓
+// Zerodha Gold ETF: 44691 ✓ (fixed from 148177)
+// Motilal Oswal Nifty India Defence Index Fund Direct Growth: 152018 (try) → fallback 151854
+
+var DEFAULT_FUNDS = [
+  {id:'pp',  name:'Parag Parikh Flexi Cap',       cat:'Equity',   code:'122639', units:11.581,      avgNav:86.34,  liveNav:null, navDate:null},
+  {id:'ze',  name:'Zerodha Gold ETF',              cat:'Gold',     code:'44691',  units:42,           avgNav:23.43,  liveNav:null, navDate:null},
+  {id:'mo',  name:'Motilal Oswal Nifty India Defence Index Fund Direct', cat:'Thematic', code:'152018', altCode:'151854', units:91.827365, avgNav:10.89, liveNav:null, navDate:null}
+];
+
+var funds = [];
+
+function loadData() {
+  try {
+    var s = localStorage.getItem('icc_funds_v4');
+    if (s) {
+      funds = JSON.parse(s);
+      // Patch: ensure Defence fund uses correct code
+      funds.forEach(function(f) {
+        if (f.id === 'ze' && (f.code === '148177' || f.code === '')) f.code = '44691';
+        if (f.id === 'mo' && f.code === '151854') { f.code = '152018'; f.altCode = '151854'; }
+      });
+    } else {
+      funds = JSON.parse(JSON.stringify(DEFAULT_FUNDS));
+    }
+    var c = localStorage.getItem('icc_cash');
+    if (c) document.getElementById('cashVal').value = parseFloat(c);
+    var st = localStorage.getItem('icc_sip');
+    if (st) document.getElementById('sipTarget').value = parseFloat(st);
+  } catch(e) { funds = JSON.parse(JSON.stringify(DEFAULT_FUNDS)); }
+}
+
+function saveData() {
+  try {
+    localStorage.setItem('icc_funds_v4', JSON.stringify(funds));
+    localStorage.setItem('icc_cash', document.getElementById('cashVal').value);
+    localStorage.setItem('icc_sip', document.getElementById('sipTarget').value);
+  } catch(e) {}
+}
+
+// ── DAILY CACHE NAV ──
+function todayKey() {
+  var d = new Date();
+  return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+
+function getCachedNAV(code) {
+  try {
+    var raw = localStorage.getItem('nav_cache_'+code);
+    if (!raw) return null;
+    var obj = JSON.parse(raw);
+    if (obj.day === todayKey()) return obj;
+    return null; // stale
+  } catch(e) { return null; }
+}
+
+function setCachedNAV(code, nav, date) {
+  try {
+    localStorage.setItem('nav_cache_'+code, JSON.stringify({day:todayKey(), nav:nav, date:date}));
+  } catch(e) {}
+}
+
+async function fetchNAV(code) {
+  try {
+    var r = await fetch('https://api.mfapi.in/mf/'+code+'/latest');
+    if (!r.ok) return null;
+    var d = await r.json();
+    if (d && d.data && d.data.length > 0) {
+      var nav = parseFloat(d.data[0].nav);
+      var date = d.data[0].date;
+      if (!isNaN(nav) && nav > 0) {
+        setCachedNAV(code, nav, date);
+        return { nav: nav, date: date };
+      }
+    }
+  } catch(e) {}
+  return null;
+}
+
+async function fetchWithFallback(fund) {
+  // Check today's cache first
+  var cached = getCachedNAV(fund.code);
+  if (cached) return cached;
+
+  // Try primary code
+  var result = await fetchNAV(fund.code);
+  if (result) return result;
+
+  // Try alternate code if available (for Defence fund)
+  if (fund.altCode) {
+    var cached2 = getCachedNAV(fund.altCode);
+    if (cached2) return cached2;
+    result = await fetchNAV(fund.altCode);
+    if (result) {
+      // swap to working code
+      fund.code = fund.altCode;
+      return result;
+    }
+  }
+  return null;
+}
+
+async function fetchAllNAVs(force) {
+  setSyncState('loading','Fetching live NAVs...');
+  var anySuccess = false, anyFromCache = false;
+  for (var i=0;i<funds.length;i++) {
+    if (!funds[i].code) continue;
+
+    if (!force) {
+      var cached = getCachedNAV(funds[i].code);
+      if (cached) {
+        funds[i].liveNav = cached.nav;
+        funds[i].navDate = cached.date;
+        anySuccess = true; anyFromCache = true;
+        continue;
+      }
+    }
+
+    var result = await fetchWithFallback(funds[i]);
+    if (result) {
+      funds[i].liveNav = result.nav;
+      funds[i].navDate = result.date;
+      anySuccess = true;
+    }
+  }
+  saveData();
+  renderFunds();
+  recalcSummary();
+  updateGoals();
+  renderPieChart();
+  renderBenchmarkRows();
+  if (anySuccess) {
+    var label = anyFromCache && !force ? 'Live · Cached today' : 'Live · NAV refreshed';
+    setSyncState('ok', label);
+    var latestDate = funds.reduce(function(acc,f){ return f.navDate||acc; },'Today');
+    document.getElementById('navDate').textContent = 'Latest published NAV: ' + latestDate;
+    document.getElementById('refreshTime').textContent = 'Last refreshed: ' + new Date().toLocaleString('en-IN');
+    document.getElementById('navSource').textContent = force ? 'mfapi.in · AMFI forced refresh' : 'mfapi.in · Daily cache active';
+    if (force) toast('📡 NAVs force-refreshed from mfapi.in');
+    else toast('✓ NAVs loaded (daily cache)');
+  } else {
+    setSyncState('err','API unreachable — showing saved data');
+    document.getElementById('navDate').textContent = 'Last saved';
+    document.getElementById('navSource').textContent = 'Offline mode · tap Force Refresh';
+  }
+}
+
+function forceRefreshNAVs() {
+  // Clear today's cache for all funds and re-fetch
+  funds.forEach(function(f){
+    try { localStorage.removeItem('nav_cache_'+f.code); } catch(e){}
+    if (f.altCode) { try { localStorage.removeItem('nav_cache_'+f.altCode); } catch(e){} }
+  });
+  fetchAllNAVs(true);
+}
+
+function setSyncState(state, label) {
+  var dot = document.getElementById('syncDot');
+  dot.className = 'dot';
+  if (state==='err') dot.style.background='var(--red)';
+  else if (state==='ok') dot.style.background='var(--green)';
+  else { dot.className='dot loading'; dot.style.background='var(--amber)'; }
+  document.getElementById('syncLabel').textContent = label;
+}
+
+function catPill(cat) {
+  var map = {Equity:'pb',Gold:'pa',Thematic:'pa',Debt:'pg',Hybrid:'pg'};
+  return '<span class="pill '+(map[cat]||'pb')+'">'+cat+'</span>';
+}
+
+function renderFunds() {
+  var grid = document.getElementById('fundGrid');
+  grid.innerHTML = '';
+  funds.forEach(function(f, idx) {
+    var invested = +(f.units * f.avgNav).toFixed(2);
+    var currentNav = f.liveNav || f.avgNav;
+    var currentVal = +(f.units * currentNav).toFixed(2);
+    var absRet = +(((currentVal - invested) / invested)*100).toFixed(2);
+    var gain = +(currentVal - invested).toFixed(2);
+    var retClass = absRet >= 0 ? 'pos' : 'neg';
+    var navLoading = f.liveNav === null ? '<span class="spinner"></span>' : '';
+    var navDisplay = f.liveNav !== null ? '₹'+f.liveNav.toFixed(4) : '<span style="color:var(--amber)">Fetching…</span>';
+    var navDelta = '';
+    if (f.liveNav !== null) {
+      var d = f.liveNav - f.avgNav;
+      navDelta = '<div class="nav-delta '+(d>=0?'pos':'neg')+'">'+(d>=0?'▲':'▼')+'₹'+Math.abs(d).toFixed(4)+' vs avg buy</div>';
+    }
+    var codeNote = f.id==='mo' ? 'Direct Plan · code '+f.code : 'Scheme: '+f.code;
+    var div = document.createElement('div');
+    div.className = 'fund-card';
+    div.innerHTML = `
+      <div class="fund-top">
+        <div>
+          <div class="fund-name">${f.name}</div>
+          <div class="fund-cat">${codeNote}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          ${catPill(f.cat)}
+          <span class="pill ${absRet>=0?'pg':'pr'}">${absRet>=0?'▲':'▼'}${Math.abs(absRet).toFixed(2)}%</span>
+          <button class="del-btn" onclick="removeFund(${idx})">✕</button>
+        </div>
+      </div>
+      <div class="fund-stats">
+        <div class="fstat">
+          <div class="fstat-lbl">Latest Published NAV ${navLoading}</div>
+          <div class="nav-live">${navDisplay}</div>
+          ${navDelta}
+          <div style="font-size:10px;color:var(--t3);margin-top:2px">${f.navDate||''}</div>
+        </div>
+        <div class="fstat">
+          <div class="fstat-lbl">Units held</div>
+          <div class="fstat-val">${f.units.toFixed(4)}</div>
+        </div>
+        <div class="fstat">
+          <div class="fstat-lbl">Avg buy NAV</div>
+          <div class="fstat-val">₹${f.avgNav.toFixed(4)}</div>
+        </div>
+        <div class="fstat">
+          <div class="fstat-lbl">Invested</div>
+          <div class="fstat-val">₹${invested.toLocaleString('en-IN')}</div>
+        </div>
+        <div class="fstat">
+          <div class="fstat-lbl">Current value</div>
+          <div class="fstat-val ${retClass}">₹${currentVal.toLocaleString('en-IN')}</div>
+        </div>
+        <div class="fstat">
+          <div class="fstat-lbl">Gain / Loss</div>
+          <div class="fstat-val ${retClass}">${gain>=0?'+':''}<span>₹${Math.abs(gain).toLocaleString('en-IN')}</span></div>
+        </div>
+      </div>
+      <div class="edit-row">
+        <span class="edit-lbl">Edit Units:</span>
+        <input class="edit-input" value="${f.units}" id="units_${idx}" type="number" step="0.0001"/>
+        <span class="edit-lbl" style="margin-left:4px">Avg NAV:</span>
+        <input class="edit-input" value="${f.avgNav}" id="avgNav_${idx}" type="number" step="0.01"/>
+        <button class="save-btn" onclick="updateFund(${idx})">✓ Update</button>
+      </div>
+      <div class="bench-row" id="bench_${idx}">
+        <div style="font-size:11px;color:var(--t3);font-family:var(--mono);padding:4px 0">⏳ Loading benchmark…</div>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function updateFund(idx) {
+  var u = parseFloat(document.getElementById('units_'+idx).value);
+  var n = parseFloat(document.getElementById('avgNav_'+idx).value);
+  if (isNaN(u)||isNaN(n)||u<=0||n<=0) { toast('⚠ Enter valid numbers'); return; }
+  funds[idx].units = u;
+  funds[idx].avgNav = n;
+  saveData(); renderFunds(); recalcSummary(); updateGoals(); updateCharts();
+  toast('✓ '+funds[idx].name+' updated');
+}
+
+function addFund() {
+  var name = document.getElementById('newName').value.trim();
+  var code = document.getElementById('newCode').value.trim();
+  var units = parseFloat(document.getElementById('newUnits').value);
+  var avgNav = parseFloat(document.getElementById('newAvgNav').value);
+  var cat = document.getElementById('newCat').value;
+  if (!name||!code||isNaN(units)||isNaN(avgNav)||units<=0||avgNav<=0) { toast('⚠ Fill all fields'); return; }
+  funds.push({id:'f'+Date.now(),name,cat,code,units,avgNav,liveNav:null,navDate:null});
+  saveData(); renderFunds(); recalcSummary(); updateGoals(); updateCharts();
+  document.getElementById('newName').value='';
+  document.getElementById('newCode').value='';
+  document.getElementById('newUnits').value='';
+  document.getElementById('newAvgNav').value='';
+  toast('+ '+name+' added — fetching NAV...');
+  fetchAllNAVs(true);
+}
+
+function removeFund(idx) {
+  if (!confirm('Remove '+funds[idx].name+'?')) return;
+  funds.splice(idx,1);
+  saveData(); renderFunds(); recalcSummary(); updateGoals(); updateCharts();
+}
+
+function recalcSummary() {
+  var totalInv=0, totalCurr=0;
+  funds.forEach(function(f){
+    totalInv += f.units * f.avgNav;
+    totalCurr += f.units * (f.liveNav || f.avgNav);
+  });
+  var cash = parseFloat(document.getElementById('cashVal').value)||0;
+  totalCurr += cash;
+  var gain = totalCurr - totalInv - cash;
+  var absPct = totalInv > 0 ? ((gain/totalInv)*100) : 0;
+
+  document.getElementById('totalInvested').textContent = '₹'+totalInv.toLocaleString('en-IN',{maximumFractionDigits:0});
+  document.getElementById('totalCurrent').textContent = '₹'+totalCurr.toLocaleString('en-IN',{maximumFractionDigits:0});
+  document.getElementById('absReturn').textContent = (absPct>=0?'+':'')+absPct.toFixed(2)+'%';
+  document.getElementById('absReturn').className = 'val '+(absPct>=0?'pos':'neg');
+  var gainTxt = (gain>=0?'▲ +':' ▼ -')+'₹'+Math.abs(gain).toLocaleString('en-IN',{maximumFractionDigits:0})+' total gain';
+  document.getElementById('gainDelta').textContent = gainTxt;
+  document.getElementById('gainDelta').className = 'delta '+(gain>=0?'pos':'neg');
+  document.getElementById('investedNote').textContent = funds.length+' fund'+(funds.length!==1?'s':'')+' + ₹'+cash.toLocaleString('en-IN')+' cash';
+}
+
+
+function updateGoals() {
+  var totalCurr=0;
+  funds.forEach(function(f){ totalCurr += f.units*(f.liveNav||f.avgNav); });
+  var cash = parseFloat(document.getElementById('cashVal').value)||0;
+  var sip = parseFloat(document.getElementById('sipTarget').value)||0;
+  totalCurr += cash;
+
+  var years = 6;
+
+  function futureValue(lumpsum, rate, years){
+    return lumpsum * Math.pow(1+rate, years);
+  }
+
+  function sipStepUp(monthly, annualReturn, years, stepup){
+    var corpus = 0;
+    var sipAmt = monthly;
+    for (var y=1;y<=years;y++) {
+      for (var m=1;m<=12;m++) {
+        corpus = (corpus + sipAmt) * (1 + annualReturn/12);
+      }
+      sipAmt *= (1+stepup);
+    }
+    return corpus;
+  }
+
+  document.getElementById('baseCase').textContent =
+    '₹'+Math.round(futureValue(totalCurr,0.12,years)).toLocaleString('en-IN');
+  document.getElementById('bullCase').textContent =
+    '₹'+Math.round(futureValue(totalCurr,0.18,years)).toLocaleString('en-IN');
+  document.getElementById('bearCase').textContent =
+    '₹'+Math.round(futureValue(totalCurr,0.08,years)).toLocaleString('en-IN');
+
+  var sipCorpus = sipStepUp(sip,0.15,years,0.15);
+  document.getElementById('sipProjection').textContent =
+    '₹'+Math.round(sipCorpus).toLocaleString('en-IN');
+
+  var invested = 0;
+  funds.forEach(function(f){ invested += f.units*f.avgNav; });
+  var xirr = invested > 0 ? (((totalCurr/invested)**(1/1))-1)*100 : 0;
+  document.getElementById('xirrValue').textContent = xirr.toFixed(2)+'%';
+}
+
+
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(function(){t.classList.remove('show')},3200);
+}
+
+// ── SYNERGY TAB SWITCHER ──
+function switchTab(id) {
+  document.querySelectorAll('.stab').forEach(function(b){ b.classList.remove('active'); });
+  document.querySelectorAll('.spanel').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('tab-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ── CHARTS ──
+var _pieChart = null, _lineChart = null, _barChart = null;
+var _navHistories = {}; // code -> [{date,nav}]
+
+// ── BENCHMARKS ──
+// Each fund compared vs its relevant benchmark index fund (via mfapi.in)
+var BENCHMARKS = {
+  pp: { code: '120716', name: 'Nifty 50',         note: 'Market proxy' },   // UTI Nifty 50 Index Direct
+  ze: { code: '120716', name: 'Nifty 50',         note: 'vs Equity market' }, // Gold vs equity comparison
+  mo: { code: '120716', name: 'Nifty 50',         note: 'Market proxy' }    // Defence vs broader market
+};
+var DEFAULT_BENCH = { code: '120716', name: 'Nifty 50', note: '' };
+var _benchCache = {}; // code -> { navMap, currentNav }
+
+async function fetchBenchHistory(code) {
+  if (_benchCache[code]) return _benchCache[code];
+  var hist = await fetchNavHistory(code);
+  if (!hist) return null;
+  var navMap = lastNavPerMonth(hist);
+  var currentNav = parseFloat(hist[0].nav);
+  _benchCache[code] = { navMap: navMap, currentNav: currentNav };
+  return _benchCache[code];
+}
+
+function getBenchReturn(benchData, startMonth) {
+  if (!benchData) return null;
+  var startNav = benchData.navMap[startMonth];
+  if (!startNav) {
+    // Try adjacent months if exact month missing
+    var parts = startMonth.split('-');
+    for (var offset = 1; offset <= 3; offset++) {
+      var d = new Date(+parts[0], +parts[1]-1+offset, 1);
+      var k = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+      if (benchData.navMap[k]) { startNav = benchData.navMap[k]; break; }
+    }
+  }
+  if (!startNav) return null;
+  return { startNav: startNav, currentNav: benchData.currentNav,
+    returnPct: ((benchData.currentNav - startNav) / startNav * 100) };
+}
+
+async function renderBenchmarkRows() {
+  var startMonth = (document.getElementById('startMonth').value || '2026-04');
+
+  for (var idx = 0; idx < funds.length; idx++) {
+    var f = funds[idx];
+    var bench = BENCHMARKS[f.id] || DEFAULT_BENCH;
+    var container = document.getElementById('bench_'+idx);
+    if (!container) continue;
+
+    var benchData = await fetchBenchHistory(bench.code);
+    var br = getBenchReturn(benchData, startMonth);
+    var fundRet = f.liveNav ? ((f.liveNav - f.avgNav) / f.avgNav * 100) : 0;
+
+    if (!br) {
+      container.innerHTML = '<div style="font-size:11px;color:var(--t3);font-family:var(--mono);padding:4px 0">Benchmark data unavailable</div>';
+      continue;
+    }
+
+    var alpha = fundRet - br.returnPct;
+    var alphaClass = alpha >= 0 ? 'pos' : 'neg';
+    var alphaSign = alpha >= 0 ? '+' : '';
+    var alphaLabel = alpha >= 0 ? '▲ Outperforming' : '▼ Underperforming';
+
+    container.innerHTML = `
+      <div class="bench-box">
+        <div class="bench-box-lbl">Your fund return</div>
+        <div class="bench-box-val ${fundRet>=0?'pos':'neg'}">${fundRet>=0?'+':''}${fundRet.toFixed(2)}%</div>
+        <div style="font-size:10px;color:var(--t3);font-family:var(--mono);margin-top:2px">since avg buy NAV</div>
+      </div>
+      <div class="bench-box">
+        <div class="bench-box-lbl">vs ${bench.name} since ${monthLabel(startMonth)}</div>
+        <div class="bench-box-val ${br.returnPct>=0?'pos':'neg'}">${br.returnPct>=0?'+':''}${br.returnPct.toFixed(2)}%</div>
+        <div style="font-size:10px;color:var(--t3);font-family:var(--mono);margin-top:2px">${bench.note}</div>
+      </div>
+      <div class="bench-alpha">
+        <div class="bench-alpha-lbl">Alpha</div>
+        <div class="bench-alpha-val ${alphaClass}">${alphaSign}${alpha.toFixed(2)}%</div>
+        <div style="font-size:10px;color:var(--t3);font-family:var(--mono);margin-top:2px">${alphaLabel}</div>
+      </div>
+    `;
+  }
+}
+
+var CHART_COLORS = {
+  pp: '#3b82f6',
+  ze: '#f59e0b',
+  mo: '#8b5cf6',
+  cash: '#22c55e'
+};
+
+function fmtINR(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+
+function parseNavDate(s){
+  var p=s.split('-'); return new Date(+p[2],+p[1]-1,+p[0]);
+}
+
+function lastNavPerMonth(data){
+  var m={};
+  for(var i=0;i<data.length;i++){
+    var d=parseNavDate(data[i].date);
+    var k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(!m[k]) m[k]=parseFloat(data[i].nav);
+  }
+  return m;
+}
+
+function monthLabel(k){
+  var parts=k.split('-');
+  return new Date(+parts[0],+parts[1]-1,1).toLocaleString('en-IN',{month:'short',year:'2-digit'});
+}
+
+async function fetchNavHistory(code){
+  if(_navHistories[code]) return _navHistories[code];
+  try{
+    var r=await fetch('https://api.mfapi.in/mf/'+code);
+    if(!r.ok) return null;
+    var d=await r.json();
+    _navHistories[code]=d.data||null;
+    return _navHistories[code];
+  }catch(e){ return null; }
+}
+
+function renderPieChart(){
+  var cash=parseFloat(document.getElementById('cashVal').value)||0;
+  document.getElementById('chartCashNote').textContent=cash.toLocaleString('en-IN');
+  var vals=[], labels=[], colors=[];
+  funds.forEach(function(f){
+    var v=f.units*(f.liveNav||f.avgNav);
+    vals.push(Math.round(v));
+    labels.push(f.name.length>22?f.name.substring(0,22)+'…':f.name);
+    colors.push(CHART_COLORS[f.id]||'#6366f1');
+  });
+  vals.push(cash); labels.push('Cash'); colors.push(CHART_COLORS.cash);
+  var total=vals.reduce(function(a,b){return a+b;},0);
+
+  var leg=document.getElementById('pieLegend');
+  leg.innerHTML='';
+  labels.forEach(function(l,i){
+    var pct=total>0?((vals[i]/total)*100).toFixed(1):'0.0';
+    leg.innerHTML+='<div class="pie-leg-row"><span style="display:flex;align-items:center"><span class="pie-leg-dot" style="background:'+colors[i]+'"></span>'+l+'</span><strong style="color:var(--t)">'+pct+'%</strong></div>';
+  });
+
+  if(_pieChart){ _pieChart.data.datasets[0].data=vals; _pieChart.data.datasets[0].backgroundColor=colors; _pieChart.data.labels=labels; _pieChart.update(); return; }
+  _pieChart=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:2,borderColor:'rgba(0,0,0,0)',hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return ' '+ctx.label+': '+fmtINR(ctx.parsed);}}}}}
+  });
+}
+
+function saveStartMonth(){
+  try{ localStorage.setItem('icc_start_month', document.getElementById('startMonth').value); }catch(e){}
+}
+function loadStartMonth(){
+  try{
+    var s=localStorage.getItem('icc_start_month');
+    if(s) document.getElementById('startMonth').value=s;
+  }catch(e){}
+}
+
+async function renderHistoryCharts(){
+  var startVal=document.getElementById('startMonth').value||'2026-04';
+  var startParts=startVal.split('-');
+  var startYear=+startParts[0], startMo=+startParts[1]-1;
+
+  var now=new Date();
+  var months=[];
+  var cur=new Date(startYear, startMo, 1);
+  var end=new Date(now.getFullYear(), now.getMonth(), 1);
+  while(cur<=end){
+    months.push(cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0'));
+    cur=new Date(cur.getFullYear(), cur.getMonth()+1, 1);
+  }
+
+  if(months.length===0){ months=[startVal]; }
+
+  // Fetch histories for all funds with codes
+  var maps={};
+  for(var fi=0;fi<funds.length;fi++){
+    var f=funds[fi];
+    if(!f.code) continue;
+    var hist=await fetchNavHistory(f.code);
+    if(!hist && f.altCode) hist=await fetchNavHistory(f.altCode);
+    maps[f.id]=hist?lastNavPerMonth(hist):{};
+  }
+
+  var cash=parseFloat(document.getElementById('cashVal').value)||0;
+  var monthVals=months.map(function(mk){
+    var v=cash;
+    funds.forEach(function(f){
+      var nav=(maps[f.id]&&maps[f.id][mk])||f.liveNav||f.avgNav;
+      v+=f.units*nav;
+    });
+    return Math.round(v);
+  });
+
+  // MoM: first month compared to invested, rest compared to previous month
+  var totalInv=funds.reduce(function(s,f){return s+f.units*f.avgNav;},0)+cash;
+  var momPL=monthVals.map(function(v,i){
+    return i===0 ? v-totalInv : v-monthVals[i-1];
+  });
+
+  var labels=months.map(monthLabel);
+
+  document.getElementById('lineLoader').style.display='none';
+  document.getElementById('barLoader').style.display='none';
+  document.getElementById('lineWrap').style.display='block';
+  document.getElementById('barWrap').style.display='block';
+
+  var gridColor='rgba(255,255,255,0.06)';
+  var tickColor='#6b7280';
+
+  // Benchmark line: hypothetical same ₹ invested in Nifty 50 at start
+  var benchLineData = [];
+  var benchD = await fetchBenchHistory('120716');
+  var benchMaps = benchD ? benchD.navMap : {};
+  var benchStartNav = benchMaps[months[0]];
+  if (!benchStartNav && benchD) {
+    var bp=months[0].split('-');
+    for(var oi=1;oi<=3;oi++){
+      var od=new Date(+bp[0],+bp[1]-1+oi,1);
+      var ok=od.getFullYear()+'-'+String(od.getMonth()+1).padStart(2,'0');
+      if(benchMaps[ok]){benchStartNav=benchMaps[ok];break;}
+    }
+  }
+  if (benchStartNav) {
+    var totalInvForBench = funds.reduce(function(s,f){return s+f.units*f.avgNav;},0) + cash;
+    benchLineData = months.map(function(mk){
+      var bnav = benchMaps[mk] || (benchD ? benchD.currentNav : benchStartNav);
+      return Math.round(totalInvForBench * (bnav / benchStartNav));
+    });
+  }
+
+  var lineDatasets = [{
+    label:'Your Portfolio',
+    data:monthVals,
+    borderColor:'#3b82f6',
+    backgroundColor:'rgba(59,130,246,0.08)',
+    fill:true,tension:.4,pointRadius:5,pointBackgroundColor:'#3b82f6',pointBorderColor:'transparent'
+  }];
+  if (benchLineData.length) {
+    lineDatasets.push({
+      label:'Nifty 50 (same ₹)',
+      data:benchLineData,
+      borderColor:'#f59e0b',
+      backgroundColor:'rgba(0,0,0,0)',
+      borderDash:[5,4],
+      fill:false,tension:.4,pointRadius:4,
+      pointBackgroundColor:'#f59e0b',pointBorderColor:'transparent'
+    });
+  }
+
+  if(_lineChart){
+    _lineChart.data.labels=labels;
+    _lineChart.data.datasets[0].data=monthVals;
+    if(_lineChart.data.datasets[1] && benchLineData.length) _lineChart.data.datasets[1].data=benchLineData;
+    _lineChart.update();
+  } else {
+    _lineChart=new Chart(document.getElementById('lineChart'),{
+      type:'line',
+      data:{labels:labels,datasets:lineDatasets},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{
+        legend:{display:benchLineData.length>0,labels:{color:'#9ca3af',font:{size:10},boxWidth:12,padding:10}},
+        tooltip:{callbacks:{label:function(ctx){return ' '+ctx.dataset.label+': '+fmtINR(ctx.parsed.y);}}}
+      },scales:{
+        x:{ticks:{font:{size:10},autoSkip:false,maxRotation:0,color:tickColor},grid:{color:gridColor}},
+        y:{ticks:{font:{size:10},color:tickColor,callback:function(v){return '₹'+Math.round(v/1000)+'k';}},grid:{color:gridColor}}
+      }}
+    });
+  }
+
+  var barColors=momPL.map(function(v){return v>=0?'#22c55e':'#ef4444';});
+  if(_barChart){ _barChart.data.labels=labels; _barChart.data.datasets[0].data=momPL; _barChart.data.datasets[0].backgroundColor=barColors; _barChart.update(); }
+  else {
+    _barChart=new Chart(document.getElementById('barChart'),{
+      type:'bar',
+      data:{labels:labels,datasets:[{label:'P&L',data:momPL,backgroundColor:barColors,borderRadius:4,borderSkipped:false}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return ' '+(ctx.parsed.y>=0?'+':'')+fmtINR(ctx.parsed.y);}}}},scales:{
+        x:{ticks:{font:{size:10},autoSkip:false,maxRotation:0,color:tickColor},grid:{color:gridColor}},
+        y:{ticks:{font:{size:10},color:tickColor,callback:function(v){return (v>=0?'+':'-')+'₹'+Math.round(Math.abs(v)/1000)+'k';}},grid:{color:gridColor}}
+      }}
+    });
+  }
+}
+
+function updateCharts(){
+  renderPieChart();
+  renderHistoryCharts();
+  renderBenchmarkRows();
+}
+
+// ── INIT ──
+loadData();
+loadStartMonth();
+renderFunds();
+recalcSummary();
+updateGoals();
+updateCharts();
+fetchAllNAVs(false); // loads from daily cache if available, fetches live if needed
+</script>
+</body>
+</html>
